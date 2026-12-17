@@ -1,0 +1,23 @@
+{
+  "source_repo": "https://github.com/dfki-ric-underactuated-lab/double_pendulum",
+  "commit": "1e8544e67f3da72a51ee52fbbb278e131ce2a43f",
+  "license": "BSD-3-Clause (Copyright (c) 2022, DFKI RIC Underactuated Robotics Lab)",
+  "files": {
+    "trajectory_00.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_00.csv", "sha256": "56a084a814614be4e71a9b1fb954565119159a6a0560a84b7f430039366aa68f"},
+    "trajectory_01.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_01.csv", "sha256": "43c348acc4bbfb4b8d43096c1b8e539a9fbf3b212ebf2a9b2f2f5d8f426fb671"},
+    "trajectory_02.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_02.csv", "sha256": "c12a77f7ea1b37a63fb7e97af7799f3244e058c3b1f966ba7a1ed2493ba32142"},
+    "trajectory_03.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_03.csv", "sha256": "6260a0f8c636db5b6ad0b6581fc687e4df497c6a698616cf608ec0504a8463ba"},
+    "trajectory_04.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_04.csv", "sha256": "915b8196403f0dbe9ef902aca9aa433739554f8bd568c5e7db9744bfd526edc9"},
+    "trajectory_05.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_05.csv", "sha256": "02fa2a83e5d63ebd63af2bb91daf1bc58c3617a940e77f813e54b9902a092e47"},
+    "trajectory_06.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_06.csv", "sha256": "7c0db1e5dd964534a2acef59c1104f73938a4c6ef3cd8dd9cfcb4290e6224b4e"},
+    "trajectory_07.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_07.csv", "sha256": "0d1f0d31b6d68dd693d2104a1ace6d206ee4bb7caa7b61cfa1ca066241cd3bfc"},
+    "trajectory_08.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_08.csv", "sha256": "55c2838fb3613d13e16fb288a9e002b4d0c35b488f299edc732fdf0c1d350f54"},
+    "trajectory_09.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_09.csv", "sha256": "dd962b79b72b6d9ed71711484d22875e38b93b3c6e13874788faa47129f27746"},
+    "trajectory_10.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_10.csv", "sha256": "ea7f886024267f9acc8c40e4d02fc886b945369ac1c0026d0d1ae98023456607"},
+    "trajectory_11.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_11.csv", "sha256": "8f412daf67f4238b3a24c804629c8c81b2b0a472c8a0c3d0f60217af5ac8114f"},
+    "trajectory_12.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_12.csv", "sha256": "6a2edd8ccfe17e57d27cb60830e9dbfa47b0a67666841f3b3436dd2947e08f39"},
+    "trajectory_13.csv": {"path": "data/experiment_records/design_C.0/20220914/sys_id/trajectory_13.csv", "sha256": "b6b9fd74619336ddb72c225db591717876eaad304c7b4fcf8a748ee081a0cbc2"},
+    "dfki_model_3.0_parameters.yml": {"path": "data/system_identification/identified_parameters/design_C.0/model_3.0/model_parameters.yml", "sha256": "7834dc0872120bf3aa6e4d041ba7ce4e274f57c101f55d0dc3af67244b0c4feb"},
+    "LICENSE_double_pendulum": {"path": "LICENSE", "sha256": "522ac3234664fc921c1e5f7e7a4af4e5caca11d64158e15e61e0387280a54270"}
+  }
+}
