@@ -112,7 +112,7 @@ larger gap on the test set is at least partly explained by that.
   trajectory are correlated. A bootstrap over whole training trajectories gives the
   honest spread: J1, Z1, J2, Z2 within 2-5 %; elbow armature about 16 %; Coulomb
   levels about 20-25 %; viscous damping, the lateral COM offsets X1, X2 and the
-  torque offsets are not determined (spread larger than the estimate).
+  torque offsets are not determined (their bootstrap 95 % intervals contain zero).
 * Unconstrained OLS gives a negative shoulder damping (b1 = -0.0096); the
   physically consistent fit puts it on its bound (0) at almost no cost in error.
 * Masses m1, m2 and the overall torque scale are not identifiable from these data at
@@ -134,6 +134,12 @@ larger gap on the test set is at least partly explained by that.
   stick-slip spike near zero velocity that viscous + Coulomb cannot represent, and
   segments where the motors are switched off (logged torque exactly 0) while the
   model predicts friction torque. Held-out torque NRMSE stays around 0.19-0.23.
+* **Friction model mismatch between fit and simulator.** The least-squares fit
+  models Coulomb friction as fc * tanh(qd / 0.02 rad/s); the MJCF stores the same
+  level as MuJoCo `frictionloss`, a soft constraint that also holds the joint when
+  it is nearly at rest. The two agree for |qd| above about 0.1-0.2 rad/s and differ
+  near zero velocity. The rollout-tuned files fit friction through MuJoCo itself,
+  so they do not have this mismatch.
 * **Elbow torque-sensing gain.** Estimating an elbow/shoulder gain ratio gives
   k2 = 1.079 with a trajectory-bootstrap 95 % interval [0.986, 1.095], which
   includes 1, so no gain correction is applied.
@@ -165,4 +171,7 @@ results/                                 metrics.json, params.json, summary.md, 
 ## Licence
 
 Code: MIT (see `LICENSE`). Dataset: BSD 3-Clause, DFKI RIC Underactuated Robotics
-Lab, not included in this repository (see `data/SOURCE.md`).
+Lab, not included in this repository (see `data/SOURCE.md`). The figures and
+`results/*.json` are derived from that dataset (and `results/metrics.json` quotes the
+authors' published parameter values), so its licence notice is reproduced in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
