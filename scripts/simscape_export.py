@@ -70,9 +70,7 @@ def main() -> None:
         )
     test = [trs[n] for n in TEST]
     train = [trs[n] for n in TRAIN]
-    savemat(
-        OUT / "windows_test_1s.mat", _windows(test, REPLAY_WINDOW, REPLAY_STRIDE, list(TEST))
-    )
+    savemat(OUT / "windows_test_1s.mat", _windows(test, REPLAY_WINDOW, REPLAY_STRIDE, list(TEST)))
     savemat(OUT / "windows_train_fit.mat", _windows(train, FIT_WINDOW, FIT_STRIDE, list(TRAIN)))
     split = {"train": TRAIN, "test": TEST, "cutoff_hz": cutoff, "dt": D.DT}
     (OUT / "split.json").write_text(json.dumps(split, indent=2) + "\n")
