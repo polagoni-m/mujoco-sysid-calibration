@@ -153,6 +153,156 @@ larger gap on the test set is at least partly explained by that.
 * The replay test uses filtered measured torque as the input and filtered state as
   the initial condition; it validates the dynamics model, not a controller.
 
+## Simscape Multibody comparison
+
+Branch `simscape-multibody` rebuilds the same double pendulum in MATLAB Simscape
+Multibody, calibrates it against the same public dataset recorded by DFKI with the same
+trajectory split (test runs 02, 05, 09, 13 are never used in either fit), and scores it
+with the metrics used above. Every number in this section comes from
+[`results/simscape/`](results/simscape/) (`metrics.json`, `crosscheck.json`,
+`timing_mujoco.json`) or from `results/metrics.json`; the tables are copied from
+[`results/simscape/summary.md`](results/simscape/summary.md), and
+`tests/test_simscape_results.py` checks that they match the JSON.
+
+**MATLAB products used** (from `ver`, each also licensed per `license('test', ...)`):
+MATLAB 26.2 (R2026b), Simulink 26.2 (R2026b), Simscape 26.2 (R2026b),
+Simscape Multibody 26.2 (R2026b), Optimization Toolbox
+26.2 (R2026b) (`lsqnonlin`). Simulink Design Optimization was not
+installed, so the simulation-based estimate uses `lsqnonlin` directly.
+
+### Model
+
+`matlab/build_dp_model.m` generates the model from script (the `.slx` is not
+committed): two Revolute Joints, an Inertia block per link (mass, centre of mass,
+inertia about the centre of mass) with the MJCF axes mapped onto Simscape's joint z
+axis, and gravity 9.81 m/s^2 as in the MJCF. Parameters start from the same bill of
+materials as `models/double_pendulum.xml`. Each joint drives a 1-D Simscape rotational
+network through a Rotational Multibody Interface:
+
+* **Friction:** the Simscape Rotational Friction block computes
+  `b*w + Tc*tanh(w/w_c)` plus a Stribeck term proportional to (breakaway torque - Tc).
+  Setting breakaway torque = Tc removes the Stribeck term, and breakaway velocity
+  0.2 rad/s gives `w_c` = 0.02 rad/s. That is exactly the `fc*tanh(qd/0.02)` law of
+  the least-squares fit. MuJoCo's `frictionloss` is different: a soft constraint that
+  also holds the joint near rest. So the Simscape model matches the fit's friction
+  law, and the MJCF does not.
+* **Torque input:** an Ideal Torque Source driven by the measured motor torque plus
+  the actuator offset (MuJoCo `biasprm[0]`), held constant over each 2 ms sample like
+  MuJoCo's `ctrl`.
+* **Armature** (reflected rotor inertia, diagonal only, like MuJoCo `armature`): a
+  physical-signal feedback `-arm*qdd` from the joint's sensed acceleration. A 1-D
+  Inertia block in the network would need the derivative of the joint rate. Simscape
+  supplies that only through a first-order filter at the 1-D/3-D connection. With
+  the default 1 ms time constant that lag was enough to fail the cross-check below,
+  and a much shorter time constant stalled the solver.
+* **Solver:** `daessc` (variable step, max step 2 ms) in fast restart, with all
+  parameters and initial states set as run-time parameters.
+
+### Forward cross-check
+
+A fixed synthetic torque (no dataset) drives both simulators from the same state for
+5 s with identical parameters. The MuJoCo reference here uses RK4 at 0.1 ms with the
+same tanh friction, added through MuJoCo's passive-force callback. A third,
+independent integration (`ode113` on the hand-derived equations behind the regressor)
+arbitrates.
+
+* **With friction** (the two calibrated parameter sets): Simscape and MuJoCo agree
+  to 7.5e-08 rad over 1 s and 1.5e-07 rad over 5 s.
+* **Frictionless BOM model:** 7.1e-08 rad over 1 s, growing to
+  1.4e-04 rad over 5 s. With no friction the pendulum is chaotic, so tiny
+  integration differences grow.
+* **MuJoCo's own settings:** with the MJCF's `implicitfast` integrator at 2 ms (same
+  tanh friction) the gap is up to 7.8e-03 rad at 1 s. With MuJoCo
+  `frictionloss` as used in P23 it is up to 2.2e-02 rad. These are integrator
+  and friction-model differences, not implementation errors.
+
+The matlab.unittest test requires < 1e-5 rad over 1 s.
+
+| parameter set | MuJoCo variant | max abs angle difference over 1 s / 2 s / 5 s [rad] (worse joint) |
+|---|---|---|
+| nominal | rk4_tanh | 7.10e-08 / 5.13e-07 / 1.37e-04 |
+| nominal | implicitfast_tanh | 4.11e-02 / 2.05e-01 / 3.08e+00 |
+| nominal | p23_default | 4.11e-02 / 2.05e-01 / 3.08e+00 |
+| nominal | (independent ODE, not MuJoCo) | 7.10e-08 / - / - |
+| ls_physical | rk4_tanh | 7.46e-08 / 1.40e-07 / 1.46e-07 |
+| ls_physical | implicitfast_tanh | 7.79e-03 / 1.00e-02 / 1.53e-02 |
+| ls_physical | p23_default | 2.15e-02 / 3.17e-02 / 3.17e-02 |
+| ls_physical | (independent ODE, not MuJoCo) | 7.49e-08 / - / - |
+| rollout_0_5s | rk4_tanh | 4.58e-08 / 1.13e-07 / 1.46e-07 |
+| rollout_0_5s | implicitfast_tanh | 4.71e-03 / 9.32e-03 / 1.28e-02 |
+| rollout_0_5s | p23_default | 1.70e-02 / 1.88e-02 / 2.69e-02 |
+| rollout_0_5s | (independent ODE, not MuJoCo) | 4.58e-08 / - / - |
+
+### Calibration on the training runs
+
+* **(a) Inverse-dynamics least squares in MATLAB** (`matlab/run_calibration.m`): the
+  same 13-parameter regressor (ported in `matlab/dp_regressor.m`; the forward
+  cross-check above confirms it describes the Simscape model). OLS reproduces P23's
+  estimate to 1.3e-15. The bounded physical fit
+  (`lsqnonlin`) matches P23's least-squares base parameters to
+  5.1e-12. So "Simscape LS" has the same parameters
+  as "P23 MuJoCo LS"; its replay differs only because of the simulator (tanh friction
+  instead of `frictionloss`, and the integrator).
+* **(b) Simulation-based estimation:** `lsqnonlin` on the joint-angle error of
+  open-loop Simscape replays.
+  * Same 7 parameters as P23's trajectory matching (armature, viscous and Coulomb
+    friction, torque offsets), starting from (a).
+  * Same 0.5 s windows, but only every 8th of the
+    724 training windows (91), with a budget of
+    57 model evaluations (178 min). The full
+    window set did not fit the time budget at Simscape's speed.
+  * Training cost went from 0.004867 to 0.003603.
+
+### Held-out results (test runs 02, 05, 09, 13; the same 78 one-second windows)
+
+| model | replayed in | torque RMSE j1 / j2 [N m] | median angle error @ 0.5 s j1 / j2 [rad] | RMS angle error @ 1 s j1 / j2 [rad] |
+|---|---|---|---|---|
+| BOM model (uncalibrated) | MuJoCo | 0.237 / 0.178 | 0.159 / 0.313 | 4.535 / 5.085 |
+| P23 MuJoCo LS | MuJoCo | 0.111 / 0.106 | 0.040 / 0.060 | 0.587 / 0.592 |
+| P23 MuJoCo trajectory matching (0.5 s) | MuJoCo | 0.145 / 0.117 | 0.037 / 0.064 | 0.238 / 0.484 |
+| BOM model (uncalibrated) | Simscape Multibody | 0.237 / 0.178 | 0.164 / 0.310 | 4.684 / 5.306 |
+| P23 MuJoCo LS parameters | Simscape Multibody | 0.111 / 0.106 | 0.040 / 0.056 | 0.595 / 0.579 |
+| P23 MuJoCo trajectory-matching parameters | Simscape Multibody | 0.145 / 0.117 | 0.039 / 0.063 | 0.244 / 0.485 |
+| Simscape LS (route a) | Simscape Multibody | 0.111 / 0.106 | 0.040 / 0.056 | 0.595 / 0.579 |
+| Simscape estimation (route b) | Simscape Multibody | 0.108 / 0.114 | 0.030 / 0.064 | 0.450 / 0.501 |
+
+### Wall-clock cost
+
+The same workload in both tools: the 78 held-out windows, 78 simulated seconds.
+
+| simulator | how | wall-clock s per simulated s |
+|---|---|---|
+| MuJoCo 4.1.0 | single-thread `mj_step` loop, 2 ms step | 0.0015 |
+| MuJoCo 4.1.0 | batched `mujoco.rollout`, 8 threads | 0.00028 |
+| Simscape Multibody | daessc, RelTol 1e-06, fast restart, serial | 3.6 |
+
+Simscape takes about 2,392 times as long as a single-thread MuJoCo
+loop on this workload. The Simscape setup is not tuned for speed: variable-step
+implicit DAE solver, tight tolerance, stiff tanh friction, one window per simulation.
+An attempt to put 13 pendulum copies in one model so they share one simulation was
+slower in a short test, so it was dropped. The time per training evaluation also
+grew during the three-hour MATLAB session (same workload each time), and the figure
+above was measured at the end of it. The ratio describes this setup, not the tools in
+general.
+
+### Limitations
+
+* Torque RMSE depends only on the parameters, not on the simulator, so the
+  "Simscape LS" and "P23 MuJoCo LS" torque numbers are the same fit.
+* Route (b) saw a subsample of the training windows with a small evaluation budget,
+  so it is a weaker optimisation than P23's MuJoCo trajectory matching. A different
+  Simscape-vs-MuJoCo outcome with a larger budget cannot be ruled out.
+* MATLAB cannot run in CI. The matlab.unittest suite (`matlab/tests`: model build,
+  torque sign, forward cross-check, split integrity) runs locally with
+  `matlab -batch "addpath('matlab'); run_tests"`. CI keeps the pytest job
+  (ubuntu-24.04), which now also checks the committed Simscape result files.
+* One robot, one dataset, four test trajectories, as in the MuJoCo study.
+
+Reproduce (MATLAB on the same machine as the dataset):
+`python scripts/simscape_export.py`, `python scripts/simscape_mujoco_reference.py`,
+then `matlab -batch "addpath('matlab'); run_crosscheck; run_calibration; run_tests"`,
+then `python scripts/simscape_report.py`.
+
 ## Layout
 
 ```
@@ -164,8 +314,10 @@ src/mjsysid/identify.py                  OLS, bounded physical fit, bootstrap, r
 src/mjsysid/rollout.py                   batched MuJoCo replay windows
 src/mjsysid/data.py                      loading, resampling, filtering, masking
 scripts/                                 download, pipeline, report
-tests/                                   synthetic-model tests (run in CI)
+tests/                                   synthetic-model tests and result-file checks (run in CI)
 results/                                 metrics.json, params.json, summary.md, figures
+matlab/                                  Simscape Multibody model builder, calibration, matlab.unittest tests
+results/simscape/                        Simscape results, cross-check, summary.md
 ```
 
 ## Licence
