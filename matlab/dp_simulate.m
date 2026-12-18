@@ -18,6 +18,10 @@ reltol = getf(opts, 'RelTol', 1e-6);
 abstol = getf(opts, 'AbsTol', 1e-8);
 B = size(q0, 1); H = size(ctrl, 2);
 v = dp_vars(p);
+if isfield(opts, 'overrides')          % e.g. struct('dp_g', 0) for a gravity-off check
+    f = fieldnames(opts.overrides);
+    for i = 1:numel(f), v.(f{i}) = opts.overrides.(f{i}); end
+end
 dt = v.dp_dt;
 t = (0:H-1)' * dt;
 names = fieldnames(v);
@@ -48,7 +52,7 @@ for b = 1:B
         info.n_failed = info.n_failed + 1;
         continue
     end
-    y = o.yout.get('q').Values;
+    y = o.yout{1}.Values;                % outport 1 = joint angles
     tt = y.Time; yy = y.Data;
     [ok, idx] = ismembertol((1:H)' * dt, tt, 1e-9);
     if all(ok)

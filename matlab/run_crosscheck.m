@@ -21,7 +21,8 @@ build_dp_model(mdl);
 opts = struct('RelTol', 1e-10, 'AbsTol', 1e-12);
 res = struct('description', ['max |q_simscape - q_mujoco| [rad] over the first T seconds; ' ...
     'synthetic torque, 5 s, same initial state'], 'reltol', opts.RelTol, ...
-    'abstol', opts.AbsTol, 'solver', get_param(mdl, 'Solver'), 'sets', struct());
+    'abstol', opts.AbsTol, 'solver', get_param(mdl, 'Solver'), ...
+    'tolerance_rad_1s', 1e-5, 'sets', struct());
 for s = 1:numel(sets)
     key = sets{s};
     p = ref.sets.(key).params;
@@ -38,6 +39,11 @@ for s = 1:numel(sets)
             r.(variants{v}).(sprintf('max_abs_rad_%gs', T)) = max(e(k, :), [], 1);
         end
     end
+    % independent third implementation (ode113 on the hand-derived equations), first 1 s
+    n1 = round(1 / ref.dt_input);
+    Qo = dp_ode_reference(p, ref.q0(:)', ref.qd0(:)', tau(1:n1, :), ref.dt_input);
+    k1 = idx(idx <= n1);
+    r.ode_reference.max_abs_rad_1s = max(abs(qs(1:numel(k1), :) - Qo(k1, :)), [], 1);
     r.q_simscape_at_5s = qs(end, :);
     res.sets.(matlab.lang.makeValidName(key)) = r;
     res.set_names{s} = key;

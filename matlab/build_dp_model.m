@@ -14,13 +14,19 @@ function mdl = build_dp_model(mdl, outDir)
 %   * an Inertia block per link (mass, COM, moments of inertia about the COM);
 %   * per joint, a Rotational Multibody Interface that ties the joint to a
 %     1-D Simscape mechanical rotational network holding
-%       - an Inertia (the reflected rotor inertia, MuJoCo "armature": it
-%         adds arm*qdd on the joint's own diagonal only),
 %       - a Rotational Friction (viscous b*w + Coulomb fc*tanh(w/w_c); with
 %         breakaway torque = Coulomb torque there is no Stribeck peak, and
 %         w_c = breakaway velocity / 10),
 %       - an Ideal Torque Source driven by the measured motor torque plus
-%         the actuator offset o (MuJoCo biasprm[0]).
+%         the actuator offset o (MuJoCo biasprm[0]);
+%   * the reflected rotor inertia (MuJoCo "armature", arm*qdd on the joint's
+%     own diagonal only) as a physical-signal feedback of the sensed joint
+%     acceleration, -arm*qdd, added to the interface torque. Putting a 1-D
+%     Inertia block in the network instead needs the derivative of the joint
+%     rate, which Simscape provides only through a first-order filter at the
+%     1-D/3-D connection; with the default 1 ms time constant that lag moved
+%     the trajectories by about 3e-3 rad after 1 s against MuJoCo, and a 1 us
+%     filter made the solver stall. The feedback form is exact.
 %
 % All parameters are workspace variables with run-time configurability, so
 % they can be changed between simulations in fast restart. See dp_vars.m.
@@ -38,6 +44,9 @@ set_param(mdl, 'Solver', 'daessc', 'RelTol', 'dp_reltol', 'AbsTol', 'dp_abstol',
     'SignalLogging', 'off', 'ReturnWorkspaceOutputs', 'on');
 
 add('nesl_utility/Solver Configuration', 'Solver', [20 20 60 60]);
+% No 1-D/3-D connection needs a derivative (see the armature note above),
+% so automatic input filtering is off: the build fails if one ever does.
+set_param([mdl '/Solver'], 'AutomaticFiltering', 'off');
 add('sm_lib/Frames and Transforms/World Frame', 'World', [20 120 60 160]);
 add('sm_lib/Utilities/Mechanism Configuration', 'Mech', [20 200 60 240]);
 set_param([mdl '/Mech'], 'GravityVector', '[0 -dp_g 0]', 'GravityVector_conf', 'runtime');
@@ -97,7 +106,7 @@ end
     function joint(name, pos, k)
         add('sm_lib/Joints/Revolute Joint', name, pos);
         set_param([mdl '/' name], 'TorqueActuationMode', 'InputTorque', ...
-            'SensePosition', 'on', 'SenseVelocity', 'on', ...
+            'SensePosition', 'on', 'SenseVelocity', 'on', 'SenseAcceleration', 'on', ...
             'PositionTargetSpecify', 'on', 'PositionTargetPriority', 'High', ...
             'PositionTargetValue', ['dp_q0(' k ')'], 'PositionTargetValueUnits', 'rad', ...
             'PositionTargetValue_conf', 'runtime', ...
@@ -125,9 +134,11 @@ end
             [x y x+50 y+50]);
         add('fl_lib/Mechanical/Rotational Elements/Mechanical Rotational Reference', ref, ...
             [x-60 y+120 x-30 y+150]);
-        add('fl_lib/Mechanical/Rotational Elements/Inertia', arm, [x+100 y+80 x+140 y+110]);
-        set_param([mdl '/' arm], 'inertia', ['dp_arm' k], 'inertia_unit', 'kg*m^2', ...
-            'inertia_conf', 'runtime');
+        sub = ['ArmSum' k];
+        add('fl_lib/Physical Signals/Functions/PS Gain', arm, [x+60 y+60 x+90 y+80]);
+        set_param([mdl '/' arm], 'gain', ['dp_arm' k], 'gain_unit', 'kg*m^2', ...
+            'gain_conf', 'runtime');
+        add('fl_lib/Physical Signals/Functions/PS Subtract', sub, [x-60 y x-30 y+40]);
         add('fl_lib/Mechanical/Rotational Elements/Rotational Friction', fr, ...
             [x+100 y+140 x+150 y+180]);
         set_param([mdl '/' fr], 'brkwy_trq', ['dp_fc' k], 'brkwy_trq_unit', 'N*m', ...
@@ -145,15 +156,17 @@ end
         add_line(mdl, [bias '/1'], [s2ps '/1'], 'autorouting', 'on');
         % joint <-> interface: joint velocity in, torque out
         conn(jname, 'RConn3', ifc, 'RConn1');      % w (sensed joint velocity)
-        conn(ifc, 'LConn1', jname, 'LConn2');      % t (actuation torque)
+        conn(ifc, 'LConn1', sub, 'LConn1');        % network torque ...
+        conn(jname, 'RConn4', arm, 'LConn1');      % sensed joint acceleration
+        conn(arm, 'RConn1', sub, 'LConn2');        % ... minus arm * qdd
+        conn(sub, 'RConn1', jname, 'LConn2');      % = joint actuation torque
         % 1-D network: node R = joint relative rotation, node C = reference
         conn(ifc, 'LConn2', ref, 'LConn1');        % C
-        conn(ifc, 'RConn2', arm, 'LConn1');        % R
         conn(ifc, 'RConn2', fr, 'LConn1');         % friction R
         conn(fr, 'RConn1', ref, 'LConn1');         % friction C
-        conn(src, 'LConn1', ifc, 'RConn2');        % torque source R
-        conn(src, 'RConn1', ref, 'LConn1');        % torque source C
-        conn(s2ps, 'RConn1', src, 'RConn2');       % torque source S
+        conn(src, 'LConn1', ifc, 'RConn2');        % torque source, joint node
+        conn(src, 'RConn2', ref, 'LConn1');        % torque source, reference node
+        conn(s2ps, 'RConn1', src, 'RConn1');       % torque source S (physical signal)
     end
 
     function sense(k, jname, xy)
