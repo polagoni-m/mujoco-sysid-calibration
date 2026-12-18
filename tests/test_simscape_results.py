@@ -74,10 +74,33 @@ def test_readme_tables_match_the_result_files():
     rep = _report()
     readme = (ROOT / "README.md").read_text()
     sec = readme[readme.index("## Simscape Multibody comparison") :]
-    expected = set(rep.table_lines() + rep.timing_lines())
-    rows = _table_block(sec, "| model | replayed in") + _table_block(sec, "| simulator | how")
-    assert len(rows) == len(expected)
-    assert set(rows) == expected
+    assert _table_block(sec, "| model | replayed in") == rep.table_lines()
+    assert _table_block(sec, "| simulator | how") == rep.timing_lines()
+    assert _table_block(sec, "| parameter set | MuJoCo variant") == rep.crosscheck_lines()
+
+
+def test_readme_prose_numbers_match_the_result_files(metrics):
+    readme = " ".join((ROOT / "README.md").read_text().split())
+    sec = readme[readme.index("## Simscape Multibody comparison") :]
+    a, b = metrics["route_a"], metrics["route_b"]
+    tm = json.loads((SS / "timing_mujoco.json").read_text())
+    ratio = (
+        metrics["simscape_timing"]["wall_s_per_simulated_s_median_over_models"]
+        / tm["single_thread_mj_step"]["wall_s_per_simulated_s"]
+    )
+    expected = [
+        f"to {a['beta_ols_max_abs_diff_vs_p23']:.1e}",
+        f"to {a['base_max_abs_diff_vs_p23_ls']:.1e}",
+        f"every {b['window_step']}th of the {b['n_windows_available']} training windows "
+        f"({b['n_windows']})",
+        f"{b['func_count']} were run",
+        f"{b['seconds'] / 60:.0f} min",
+        f"from {b['cost_initial']:.6f} to {b['cost_final']:.6f}",
+        f"exit flag {b['exitflag']}",
+        f"about {ratio:,.0f} times",
+    ]
+    for e in expected:
+        assert e in sec, e
 
 
 def test_simscape_rows_are_consistent_with_their_parameters(metrics):

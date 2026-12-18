@@ -211,10 +211,11 @@ arbitrates.
 * **Frictionless BOM model:** 7.1e-08 rad over 1 s, growing to
   1.4e-04 rad over 5 s. With no friction the pendulum is chaotic, so tiny
   integration differences grow.
-* **MuJoCo's own settings:** with the MJCF's `implicitfast` integrator at 2 ms (same
-  tanh friction) the gap is up to 7.8e-03 rad at 1 s. With MuJoCo
-  `frictionloss` as used in P23 it is up to 2.2e-02 rad. These are integrator
-  and friction-model differences, not implementation errors.
+* **MuJoCo's own settings:** for the two calibrated parameter sets, with the MJCF's
+  `implicitfast` integrator at 2 ms (same tanh friction) the gap is up to 7.8e-03 rad
+  at 1 s, and with MuJoCo `frictionloss` as used in P23 it is up to 2.2e-02 rad. For
+  the frictionless BOM model both reach 4.1e-02 rad at 1 s. These are integrator and
+  friction-model differences, not implementation errors.
 
 The matlab.unittest test requires < 1e-5 rad over 1 s.
 
@@ -248,10 +249,12 @@ The matlab.unittest test requires < 1e-5 rad over 1 s.
   * Same 7 parameters as P23's trajectory matching (armature, viscous and Coulomb
     friction, torque offsets), starting from (a).
   * Same 0.5 s windows, but only every 8th of the
-    724 training windows (91), with a budget of
-    57 model evaluations (178 min). The full
-    window set did not fit the time budget at Simscape's speed.
-  * Training cost went from 0.004867 to 0.003603.
+    724 training windows (91), with a budget of 48 model evaluations
+    (`MaxFunctionEvaluations`; 57 were run because the last finite-difference
+    Jacobian is completed, 178 min). The full window set did not fit the time
+    budget at Simscape's speed.
+  * Training cost went from 0.004867 to 0.003603. `lsqnonlin` stopped at the
+    evaluation limit (exit flag 0), so route (b) is not converged.
 
 ### Held-out results (test runs 02, 05, 09, 13; the same 78 one-second windows)
 
@@ -282,7 +285,9 @@ implicit DAE solver, tight tolerance, stiff tanh friction, one window per simula
 An attempt to put 13 pendulum copies in one model so they share one simulation was
 slower in a short test, so it was dropped. The time per training evaluation also
 grew during the three-hour MATLAB session (same workload each time), and the figure
-above was measured at the end of it. The ratio describes this setup, not the tools in
+above was measured at the end of it; a fresh MATLAB session replays the same windows
+roughly twice as fast, so the ratio is the upper end of what this setup gives. The
+ratio describes this setup, not the tools in
 general.
 
 ### Limitations

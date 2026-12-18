@@ -1,10 +1,10 @@
 function M = run_calibration(root, opts)
 %RUN_CALIBRATION Calibrate the Simscape Multibody model and score it on the held-out runs.
 %
-%   M = run_calibration()                     full run (about 1.5 to 2 hours)
+%   M = run_calibration()                     full run (about 3.4 hours here)
 %   M = run_calibration(root, struct('max_evals', 48, 'fit_window_step', 8))
 %
-% Route (b) is expensive in Simscape (about 2 s of wall-clock per simulated
+% Route (b) is expensive in Simscape (about 3.5 s of wall-clock per simulated
 % second here, one window per simulation), so by default it fits every 8th
 % of P23's 0.5 s training windows with a budget of 48 model evaluations.
 %
