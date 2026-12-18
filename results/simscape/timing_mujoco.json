@@ -1,0 +1,18 @@
+{
+  "workload": "78 held-out windows x 1 s = 78 simulated s",
+  "n_windows": 78,
+  "simulated_s": 78.0,
+  "repeats": 5,
+  "mujoco": "4.1.0",
+  "python": "3.12.3",
+  "cpu_count": 12,
+  "single_thread_mj_step": {
+    "wall_s": 0.11590490220114588,
+    "wall_s_per_simulated_s": 0.0014859602846300755
+  },
+  "batched_rollout": {
+    "threads": 8,
+    "wall_s": 0.021450644597643988,
+    "wall_s_per_simulated_s": 0.0002750082640723588
+  }
+}
