@@ -1,6 +1,6 @@
 # mujoco-sysid-calibration
 
-[![ci](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![ci](https://github.com/polagoni-m/mujoco-sysid-calibration/actions/workflows/ci.yml/badge.svg)](https://github.com/polagoni-m/mujoco-sysid-calibration/actions/workflows/ci.yml)
 
 Calibrating a hand-written MuJoCo model of a two-link robot (a double pendulum
 with two AK80-6 actuators) against a **public dataset of real-robot
