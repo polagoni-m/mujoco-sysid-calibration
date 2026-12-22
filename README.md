@@ -168,6 +168,10 @@ tests/                                   synthetic-model tests (run in CI)
 results/                                 metrics.json, params.json, summary.md, figures
 ```
 
+## Docs
+
+- [Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each result comes from.
+
 ## Licence
 
 Code: MIT (see `LICENSE`). Dataset: BSD 3-Clause, DFKI RIC Underactuated Robotics
