@@ -2,6 +2,10 @@
 
 [![ci](https://github.com/polagoni-m/mujoco-sysid-calibration/actions/workflows/ci.yml/badge.svg)](https://github.com/polagoni-m/mujoco-sysid-calibration/actions/workflows/ci.yml)
 
+![Open-loop torque replay: nominal vs calibrated MuJoCo model](docs/media/demo.gif)
+
+*MuJoCo simulation, open-loop torque replay: the recorded motor torques of held-out run trajectory_05 (public DFKI double-pendulum dataset) drive the nominal model (red) and the calibrated model (blue) for three consecutive 1 s windows (t0 = 2.5, 3.5, 4.5 s), each started from the recorded state; grey = recorded joint angles; 0.5x speed*
+
 Calibrating a hand-written MuJoCo model of a two-link robot (a double pendulum
 with two AK80-6 actuators) against a **public dataset of real-robot
 measurements**, then checking the calibrated simulator against held-out recordings.
