@@ -43,7 +43,7 @@ python scripts/run_pipeline.py     # ~3 min on a laptop CPU; writes results/ and
 
 * train: 00, 01, 03, 04, 06, 07, 08, 10, 11, 12
 * test (held out): 02, 05, 09, 13, covering each family of runs (10 s, 20 s and
-  6 s aggressive runs whose torque hits the 8 N m clip)
+  6 s aggressive runs; run 13 reaches the 8 N m torque clip, run 12 peaks at 7.72 N m)
 
 Preprocessing: resample to a uniform 2 ms grid, zero-phase 4th-order Butterworth
 low-pass on position and torque, finite-difference velocity and acceleration, drop
@@ -76,7 +76,7 @@ sensor noise no model can predict.
 
 ### Held-out open-loop replay in MuJoCo
 
-78 windows of 1 s on the test trajectories. Each window starts from the measured
+78 windows of 1 s on the test trajectories, one every 0.5 s, so neighbours overlap by half. Each window starts from the measured
 state, the measured motor torque is applied as actuator control, and the simulated
 joint angles are compared with the encoder angles. Median |angle error| in rad
 (joint 1 / joint 2):
